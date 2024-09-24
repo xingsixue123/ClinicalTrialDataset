@@ -5,6 +5,7 @@ source "./config.sh"
 
 mkdir -p "$DATA_FOLDER"
 mkdir -p "$XML_FOLDER"
+mkdir -p "$PKL_FOLDER"
 wget "$XML_URL" -O "$XML_FOLDER/AllPublicXML.zip"
 
 # Check if the download was successful

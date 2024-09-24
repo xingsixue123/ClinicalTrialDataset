@@ -8,3 +8,7 @@
 ## Download the data
 
 - Run "./download_data.sh"
+
+## Preprocessing
+
+- Run "python -m preprocess.collect_features"

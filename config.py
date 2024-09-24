@@ -24,4 +24,4 @@ config = load_config(SH)
 
 DATA_FOLDER = config.get("DATA_FOLDER")
 XML_FOLDER = config.get("XML_FOLDER")
-
+PKL_FOLDER = config.get("PKL_FOLDER")
