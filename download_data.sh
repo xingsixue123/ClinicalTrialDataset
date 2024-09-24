@@ -1,28 +1,25 @@
 #!/bin/bash
 
-URL="https://clinicaltrials.gov/AllPublicXML.zip"
-TARGET_FOLDER="data"
-TARGET_XML="data/xml"
-CSV_URL="https://raw.githubusercontent.com/futianfan/clinical-trial-outcome-prediction/refs/heads/main/IQVIA/trial_outcomes_v1.csv"
+# Define variables
+source "./config.sh"
 
-
-mkdir -p "$TARGET_FOLDER"
-mkdir -p "$TARGET_XML"
-wget "$URL" -O "$TARGET_XML/AllPublicXML.zip"
+mkdir -p "$DATA_FOLDER"
+mkdir -p "$XML_FOLDER"
+wget "$XML_URL" -O "$XML_FOLDER/AllPublicXML.zip"
 
 # Check if the download was successful
 if [ $? -eq 0 ]; then
-    echo "File downloaded successfully and saved to $TARGET_XML/AllPublicXML.zip"
+    echo "File downloaded successfully and saved to $XML_FOLDER/AllPublicXML.zip"
     
-    unzip "$TARGET_XML/AllPublicXML.zip" -d "$TARGET_XML/trials"
-    find "$TARGET_XML/trials" -name "NCT*.xml" | sort > "$TARGET_XML/trials/all_xml.txt"
+    unzip "$XML_FOLDER/AllPublicXML.zip" -d "$XML_FOLDER/trials"
+    find "$XML_FOLDER/trials" -name "NCT*.xml" | sort > "$XML_FOLDER/trials/all_xml.txt"
 
-    echo "XML files have been extracted and listed in $TARGET_XML/trials/all_xml.txt"
+    echo "XML files have been extracted and listed in $XML_FOLDER/trials/all_xml.txt"
 
     wget -O "$TARGET_FOLDER/IQVIA_trial_outcomes.csv" "$CSV_URL"
     
     if [ $? -eq 0 ]; then
-        echo "CSV file downloaded successfully and saved to $TARGET_FOLDER/IQVIA_trial_outcomes.csv"
+        echo "CSV file downloaded successfully and saved to $DATA_FOLDER/IQVIA_trial_outcomes.csv"
     else
         echo "Failed to download the CSV file."
     fi

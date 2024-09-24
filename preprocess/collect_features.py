@@ -1,14 +1,14 @@
-from datetime import datetime
-from xml.etree import ElementTree as ET
-import pickle
-import re
-from tqdm import tqdm
-import pandas as pd
-
 """
     age_dict = { nct_id: [min_age, max_age, span] }
 """
 
+# from datetime import datetime
+from xml.etree import ElementTree as ET
+import pickle
+import re
+from tqdm import tqdm
+# import pandas as pd
+from config import XML_FOLDER, DATA_FOLDER
 
 def save_dict(file, file_path):
     with open(file_path, 'wb') as f:
@@ -51,9 +51,9 @@ def get_age():
     age_dict = {}
 
     # 478504 lines
-    with open("../data/trials/all_xml.txt", "r") as file:
+    with open(f"{XML_FOLDER}/trials/all_xml.txt", "r", encoding="UTF-8") as file:
         for xml_path in tqdm(file):
-            xml_path = f"../data/{xml_path.strip()}"
+            xml_path = f"{xml_path.strip()}"
 
             # NCT00000150 <- raw_data/NCT0000xxxx/NCT00000150.xml
             nct_id = re.search(r"/([^/]+)\.xml$", xml_path).group(1)
@@ -77,7 +77,7 @@ def get_age():
     print(age_dict['NCT00000102'])
     print(len(age_dict))
 
-    save_dict(age_dict, '../data/age_dict.pkl')
+    save_dict(age_dict, f'{DATA_FOLDER}/age_dict.pkl')
 
     return age_dict
 

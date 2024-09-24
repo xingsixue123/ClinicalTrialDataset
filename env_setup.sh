@@ -1,30 +1,53 @@
 #!/bin/bash
 
 # Define variables
-ENV_NAME="enroll"
-TARGET_FOLDER="data/xml"
-PYTHON_VERSION="3.10"
-PYTORCH_VERSION="2.3"
+source "./config.sh"
 
-# Initialize conda
+if ! command -v conda &> /dev/null; then
+    echo "Conda command not found. Please install Anaconda or Miniconda."
+    exit 1
+fi
 source "$(conda info --base)/etc/profile.d/conda.sh"
 
 create_conda_env() {
     echo "Creating conda environment '$ENV_NAME' with Python $PYTHON_VERSION..."
-    conda create -n "$ENV_NAME" python=$PYTHON_VERSION -y
+    if conda create -n "$ENV_NAME" python="$PYTHON_VERSION" -y; then
+        echo "Conda environment '$ENV_NAME' created successfully."
+    else
+        echo "Failed to create conda environment '$ENV_NAME'."
+        exit 1
+    fi
 }
 
 install_pytorch() {
     echo "Installing PyTorch $PYTORCH_VERSION in the conda environment..."
-    conda activate "$ENV_NAME"
-    conda install pytorch==${PYTORCH_VERSION} torchvision torchaudio -c pytorch -y
+    if conda activate "$ENV_NAME"; then
+        if conda install pytorch=="$PYTORCH_VERSION" torchvision torchaudio -c pytorch -y; then
+            echo "PyTorch installed successfully."
+        else
+            echo "Failed to install PyTorch."
+            exit 1
+        fi
+    else
+        echo "Failed to activate conda environment '$ENV_NAME'."
+        exit 1
+    fi
     conda deactivate
 }
 
 install_dependencies() {
     echo "Installing additional dependencies..."
-    conda activate "$ENV_NAME"
-    conda install tqdm pandas -y
+    if conda activate "$ENV_NAME"; then
+        if conda install tqdm pandas -y; then
+            echo "Additional dependencies installed successfully."
+        else
+            echo "Failed to install additional dependencies."
+            exit 1
+        fi
+    else
+        echo "Failed to activate conda environment '$ENV_NAME'."
+        exit 1
+    fi
     conda deactivate
 }
 
