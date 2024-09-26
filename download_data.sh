@@ -6,6 +6,7 @@ source "./config.sh"
 mkdir -p "$DATA_FOLDER"
 mkdir -p "$XML_FOLDER"
 mkdir -p "$PKL_FOLDER"
+
 wget "$XML_URL" -O "$XML_FOLDER/AllPublicXML.zip"
 
 # Check if the download was successful
@@ -17,7 +18,7 @@ if [ $? -eq 0 ]; then
 
     echo "XML files have been extracted and listed in $XML_FOLDER/trials/all_xml.txt"
 
-    wget -O "$TARGET_FOLDER/IQVIA_trial_outcomes.csv" "$CSV_URL"
+    wget "$CSV_URL" -O "$DATA_FOLDER/IQVIA_trial_outcomes.csv"
     
     if [ $? -eq 0 ]; then
         echo "CSV file downloaded successfully and saved to $DATA_FOLDER/IQVIA_trial_outcomes.csv"

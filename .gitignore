@@ -1,2 +1,7 @@
 data/
 .venv
+nohup.out
+*.log
+*.pyc
+preprocess/__pycache__/
+__pycache__/

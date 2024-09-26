@@ -10,21 +10,35 @@
 
 """
 
-# from datetime import datetime
+from datetime import datetime
 from xml.etree import ElementTree as ET
 import pickle
 import re
 from tqdm import tqdm
 # import pandas as pd
+
+import torch
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+import os
+os.environ["OMP_NUM_THREADS"] = "16"
+os.environ["MKL_NUM_THREADS"] = "16"
+torch.set_num_threads(16)
+# Thread setting
+
 from config import XML_FOLDER, PKL_FOLDER
+# Folder specification at config.py
+
 
 def save_dict(file, file_path):
     with open(file_path, 'wb') as f:
         pickle.dump(file, f)
 
+
 def load_dict(file_path):
     with open(file_path, 'rb') as f:
         return pickle.load(f)
+
 
 def parse_age(age_text):
 
@@ -33,7 +47,8 @@ def parse_age(age_text):
     age = int(age_text.split()[0])
     return age
 
-def xmlfile2str(xml_file):
+
+def xmlfile2loc(xml_file):
 
     tree = ET.parse(xml_file)
     root = tree.getroot()
@@ -59,6 +74,7 @@ def xmlfile2str(xml_file):
 
     return countries, states, cities
 
+
 def xmlfile2age(xml_file):
     tree = ET.parse(xml_file)
     root = tree.getroot()
@@ -77,9 +93,81 @@ def xmlfile2age(xml_file):
     return min_age, max_age
 
 
+def xmlfile2date(xml_file):
+    tree = ET.parse(xml_file)
+    root = tree.getroot()
+    try:
+        start_date = root.find('start_date').text
+    except:
+        start_date = ''
+    try:
+        completion_date = root.find('primary_completion_date').text
+    except:
+        try:
+            completion_date = root.find('completion_date').text
+        except:
+            completion_date = ''
+
+    return start_date, completion_date
+
+
+def xmlfile2str(xml_file):
+
+    tree = ET.parse(xml_file)
+    root = tree.getroot()
+
+    gender_elem = root.find('.//gender')
+    gender = gender_elem.text if (gender_elem is not None) else 'N/A'
+
+    phase_elem = root.find('.//phase')
+    phase = phase_elem.text if (phase_elem is not None) else 'N/A'
+
+    location_names = root.findall(".//location/facility/name")
+    locations = [name.text for name in location_names]
+
+    # Disease
+    condition = root.findtext(".//condition")
+
+    # Drug, Procedure, Biological, etc
+    intervention_name = root.findtext(
+        ".//intervention/intervention_name") if root.findtext(".//intervention/intervention_name") else 'N/A'
+    intervention_type = root.findtext(
+        ".//intervention/intervention_type") if root.findtext(".//intervention/intervention_type") else 'N/A'
+
+    intervention = [intervention_type, intervention_name]
+
+    return gender, phase, locations, condition, intervention
+
+
+def parse_date(date_str):
+    try:
+        output = datetime.strptime(date_str, "%B %d, %Y")
+    except:
+        try:
+            output = datetime.strptime(date_str, "%B %Y")
+        except Exception as e:
+            print(e)
+            raise e
+    return output
+
+
+def calculate_duration(start_date, completion_date):
+    # Unit: days
+    if start_date and completion_date:
+        start_date = parse_date(start_date)
+        completion_date = parse_date(completion_date)
+        duration = (completion_date - start_date).days
+    else:
+        duration = -1
+
+    return duration
+
+
 def get_features():
 
     age_dict = {}
+    str_dict = {}
+    date_dict = {}
     location_dict = {}
 
     # 478504 lines
@@ -91,12 +179,30 @@ def get_features():
             nct_id = re.search(r"/([^/]+)\.xml$", xml_path).group(1)
 
             min_age, max_age = xmlfile2age(xml_path)
-            countries, states, cities = xmlfile2str(xml_path)
+            countries, states, cities = xmlfile2loc(xml_path)
+            start_date, completion_date = xmlfile2date(xml_path)
+            gender, phase, locations, condition, intervention = xmlfile2str(
+                xml_path)
+
+            data = {
+                "gender": gender,
+                "phase": phase,
+                "locations": locations,
+                "condition": condition,
+                "intervention": intervention
+            }
+
+            str_dict[nct_id] = data
 
             location_dict[nct_id] = {
                 "countries": countries, "states": states, "cities": cities}
 
-            # print(min_age, max_age)
+            if start_date and completion_date:
+                duration = calculate_duration(start_date, completion_date)
+            else:
+                duration = -1
+
+            date_dict[nct_id] = [start_date, completion_date, duration]
 
             min_age = parse_age(min_age)
             max_age = parse_age(max_age)
@@ -105,8 +211,6 @@ def get_features():
                 span = max_age - min_age
             else:
                 span = -1
-
-            # print(min_age, max_age, span, "\n")
 
             age_dict[nct_id] = [min_age, max_age, span]
 
@@ -118,9 +222,16 @@ def get_features():
 
     save_dict(location_dict, f'{PKL_FOLDER}/location_dict.pkl')
 
+    print("date_dict_length:", len(date_dict))
+
+    save_dict(date_dict, f'{PKL_FOLDER}/date_dict.pkl')
+
+    print("str_dict_length:", len(str_dict))
+
+    save_dict(str_dict, f'{PKL_FOLDER}/str_dict.pkl')
+
     return None
 
 
 if __name__ == "__main__":
     get_features()
-
