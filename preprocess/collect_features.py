@@ -10,6 +10,8 @@
 
 """
 
+from config import XML_FOLDER, PKL_FOLDER
+import os
 from datetime import datetime
 from xml.etree import ElementTree as ET
 import pickle
@@ -20,13 +22,11 @@ from tqdm import tqdm
 import torch
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-import os
 os.environ["OMP_NUM_THREADS"] = "16"
 os.environ["MKL_NUM_THREADS"] = "16"
 torch.set_num_threads(16)
 # Thread setting
 
-from config import XML_FOLDER, PKL_FOLDER
 # Folder specification at config.py
 
 
@@ -139,6 +139,18 @@ def xmlfile2str(xml_file):
     return gender, phase, locations, condition, intervention
 
 
+def xml2whystop(xml_file):
+    tree = ET.parse(xml_file)
+    root = tree.getroot()
+
+    try:
+        why_stop = root.find('why_stopped').text
+    except:
+        why_stop = ''
+
+    return why_stop.lower().strip()
+
+
 def parse_date(date_str):
     try:
         output = datetime.strptime(date_str, "%B %d, %Y")
@@ -169,6 +181,7 @@ def get_features():
     str_dict = {}
     date_dict = {}
     location_dict = {}
+    whystop_dict = {}
 
     # 478504 lines
     with open(f"{XML_FOLDER}/trials/all_xml.txt", "r", encoding="UTF-8") as file:
@@ -183,6 +196,7 @@ def get_features():
             start_date, completion_date = xmlfile2date(xml_path)
             gender, phase, locations, condition, intervention = xmlfile2str(
                 xml_path)
+            whystop = xml2whystop(xml_path)
 
             data = {
                 "gender": gender,
@@ -214,6 +228,8 @@ def get_features():
 
             age_dict[nct_id] = [min_age, max_age, span]
 
+            whystop_dict[nct_id] = whystop
+
     print("age_dict_length:", len(age_dict))
 
     save_dict(age_dict, f'{PKL_FOLDER}/age_dict.pkl')
@@ -229,6 +245,10 @@ def get_features():
     print("str_dict_length:", len(str_dict))
 
     save_dict(str_dict, f'{PKL_FOLDER}/str_dict.pkl')
+    
+    print("stop_reason_dict_length:", len(whystop_dict))
+    
+    save_dict(whystop_dict, f'{PKL_FOLDER}/stop_reason_dict.pkl')
 
     return None
 

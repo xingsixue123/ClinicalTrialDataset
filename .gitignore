@@ -5,3 +5,4 @@ nohup.out
 *.pyc
 preprocess/__pycache__/
 __pycache__/
+temp.py
