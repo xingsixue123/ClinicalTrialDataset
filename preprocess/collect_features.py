@@ -30,9 +30,10 @@ torch.set_num_threads(16)
 # Folder specification at config.py
 
 
-def save_dict(file, file_path):
-    with open(file_path, 'wb') as f:
-        pickle.dump(file, f)
+def save_dict(data, file_path, append=False):
+    mode = 'ab' if append else 'wb'
+    with open(file_path, mode) as f:
+        pickle.dump(data, f)
 
 
 def load_dict(file_path):
@@ -164,7 +165,6 @@ def parse_date(date_str):
 
 
 def calculate_duration(start_date, completion_date):
-    # Unit: days
     if start_date and completion_date:
         start_date = parse_date(start_date)
         completion_date = parse_date(completion_date)
@@ -174,84 +174,71 @@ def calculate_duration(start_date, completion_date):
 
     return duration
 
+def reset_pickle_files():
+    for file_name in ['age_dict.pkl', 'location_dict.pkl', 'date_dict.pkl', 'str_dict.pkl', 'stop_reason_dict.pkl']:
+        file_path = os.path.join(PKL_FOLDER, file_name)
+        if os.path.exists(file_path):
+            os.remove(file_path)
 
-def get_features():
-
+def get_features(batch_size=1024):
     age_dict = {}
     str_dict = {}
     date_dict = {}
     location_dict = {}
     whystop_dict = {}
 
-    # 478504 lines
+    reset_pickle_files()
+
     with open(f"{XML_FOLDER}/trials/all_xml.txt", "r", encoding="UTF-8") as file:
-        for xml_path in tqdm(file):
-            xml_path = f"{xml_path.strip()}"
+        xml_paths = [line.strip() for line in file]
 
-            # NCT00000150 <- raw_data/NCT0000xxxx/NCT00000150.xml
-            nct_id = re.search(r"/([^/]+)\.xml$", xml_path).group(1)
+    for i, xml_path in tqdm(enumerate(xml_paths), total=len(xml_paths)):
+        nct_id = re.search(r"/([^/]+)\.xml$", xml_path).group(1)
 
-            min_age, max_age = xmlfile2age(xml_path)
-            countries, states, cities = xmlfile2loc(xml_path)
-            start_date, completion_date = xmlfile2date(xml_path)
-            gender, phase, locations, condition, intervention = xmlfile2str(
-                xml_path)
-            whystop = xml2whystop(xml_path)
+        min_age, max_age = xmlfile2age(xml_path)
+        countries, states, cities = xmlfile2loc(xml_path)
+        start_date, completion_date = xmlfile2date(xml_path)
+        gender, phase, locations, condition, intervention = xmlfile2str(xml_path)
+        whystop = xml2whystop(xml_path)
 
-            data = {
-                "gender": gender,
-                "phase": phase,
-                "locations": locations,
-                "condition": condition,
-                "intervention": intervention
-            }
+        str_dict[nct_id] = {
+            "gender": gender,
+            "phase": phase,
+            "locations": locations,
+            "condition": condition,
+            "intervention": intervention
+        }
 
-            str_dict[nct_id] = data
+        location_dict[nct_id] = {
+            "countries": countries,
+            "states": states,
+            "cities": cities
+        }
 
-            location_dict[nct_id] = {
-                "countries": countries, "states": states, "cities": cities}
+        duration = calculate_duration(start_date, completion_date) if start_date and completion_date else -1
+        date_dict[nct_id] = [start_date, completion_date, duration]
 
-            if start_date and completion_date:
-                duration = calculate_duration(start_date, completion_date)
-            else:
-                duration = -1
+        min_age = parse_age(min_age)
+        max_age = parse_age(max_age)
+        age_span = (max_age - min_age) if (min_age != -1 and max_age != -1) else -1
 
-            date_dict[nct_id] = [start_date, completion_date, duration]
+        age_dict[nct_id] = [min_age, max_age, age_span]
+        whystop_dict[nct_id] = whystop
+        
+        if (i + 1) % batch_size == 0 or (i + 1) == len(xml_paths):
+            save_dict(age_dict, f'{PKL_FOLDER}/age_dict.pkl', append=True)
+            save_dict(location_dict, f'{PKL_FOLDER}/location_dict.pkl', append=True)
+            save_dict(date_dict, f'{PKL_FOLDER}/date_dict.pkl', append=True)
+            save_dict(str_dict, f'{PKL_FOLDER}/str_dict.pkl', append=True)
+            save_dict(whystop_dict, f'{PKL_FOLDER}/stop_reason_dict.pkl', append=True)
 
-            min_age = parse_age(min_age)
-            max_age = parse_age(max_age)
-
-            if min_age != -1 and max_age != -1:
-                span = max_age - min_age
-            else:
-                span = -1
-
-            age_dict[nct_id] = [min_age, max_age, span]
-
-            whystop_dict[nct_id] = whystop
-
-    print("age_dict_length:", len(age_dict))
-
-    save_dict(age_dict, f'{PKL_FOLDER}/age_dict.pkl')
-
-    print("location_dict_length:", len(location_dict))
-
-    save_dict(location_dict, f'{PKL_FOLDER}/location_dict.pkl')
-
-    print("date_dict_length:", len(date_dict))
-
-    save_dict(date_dict, f'{PKL_FOLDER}/date_dict.pkl')
-
-    print("str_dict_length:", len(str_dict))
-
-    save_dict(str_dict, f'{PKL_FOLDER}/str_dict.pkl')
-    
-    print("stop_reason_dict_length:", len(whystop_dict))
-    
-    save_dict(whystop_dict, f'{PKL_FOLDER}/stop_reason_dict.pkl')
+            age_dict.clear()
+            str_dict.clear()
+            date_dict.clear()
+            location_dict.clear()
+            whystop_dict.clear()
 
     return None
-
 
 if __name__ == "__main__":
     get_features()

@@ -1,5 +1,5 @@
 
-export ENV_NAME="enroll"
+export ENV_NAME="C-data"
 export PYTHON_VERSION="3.10"
 export PYTORCH_VERSION="2.3"
 
