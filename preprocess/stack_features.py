@@ -1,9 +1,6 @@
 from config import CSV_FOLDER, PKL_FOLDER
 import os
-from datetime import datetime
 from xml.etree import ElementTree as ET
-import pickle
-import re
 import pandas as pd
 from tqdm import tqdm
 
@@ -37,11 +34,19 @@ def stack_features():
         file_dict = load_dict(file_path)
         
         for id, data in file_dict.items():
+            if id not in features_dict:
+                features_dict[id] = []
             features_dict[id].append(data)
-    
+        
     csv_path = f"{CSV_FOLDER}/features.csv"
     
-    print(features_dict)
+    df = pd.DataFrame.from_dict(features_dict, orient='index').reset_index()
+    df.columns = ['nctid', 'date', 'age', 'reason', 'str', 'location']
+    
+    print("DataFrame Structure:")
+    print(df)
+    
+    df.to_csv(csv_path, index=False)
 
 if __name__ == "__main__":
     
