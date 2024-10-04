@@ -1,8 +1,8 @@
-from config import XML_FOLDER, PKL_FOLDER
+from config import XML_FOLDER, PKL_FOLDER, JSON_FOLDER, CSV_FOLDER
+from preprocess.file_manage import save_dict, save_json, reset_files, load_csv
 import os
 from datetime import datetime
 from lxml import etree
-import pickle
 import re
 from tqdm import tqdm
 import torch
@@ -12,17 +12,6 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 os.environ["OMP_NUM_THREADS"] = "16"
 os.environ["MKL_NUM_THREADS"] = "16"
 torch.set_num_threads(16)
-
-
-def save_dict(data, file_path, append=False):
-    mode = 'ab' if append else 'wb'
-    with open(file_path, mode) as f:
-        pickle.dump(data, f)
-
-
-def load_dict(file_path):
-    with open(file_path, 'rb') as f:
-        return pickle.load(f)
 
 
 def parse_age(age_text):
@@ -106,10 +95,31 @@ def xmlfile2str(xml_file):
 
 
 def xml2whystop(xml_file):
+    # not used due to simplified, better, clean version of stop reason was found
     tree = etree.parse(xml_file)
     root = tree.getroot()
 
     return root.findtext('why_stopped', default='').lower().strip()
+
+
+def csv2whystop(csv_file):
+    df = load_csv(csv_file)
+
+    reason_dict = {}
+    reasons = []
+    
+    for outcome in df['trialOutcome']:
+        if "Terminated" in outcome:
+            reason = outcome.split(", ", 1)[1] if ", " in outcome else "No reason"
+            reasons.append(reason)
+        elif "Completed" in outcome:
+            reasons.append("N/A")
+        else:
+            reasons.append("")
+    for id, reason in zip(df['studyid'], reasons):
+        reason_dict[id] = reason
+
+    return reason_dict
 
 
 def parse_date(date_str):
@@ -130,24 +140,31 @@ def calculate_duration(start_date, completion_date):
     return duration
 
 
-def reset_pickle_files():
-    for file_name in ['age_dict.pkl', 'location_dict.pkl', 'date_dict.pkl', 'str_dict.pkl', 'stop_reason_dict.pkl']:
-        file_path = os.path.join(PKL_FOLDER, file_name)
-        if os.path.exists(file_path):
-            os.remove(file_path)
-
-
-def get_features(batch_size=2048):
+def get_features(batch_size=2**13):
     age_dict = {}
     str_dict = {}
     date_dict = {}
     location_dict = {}
     whystop_dict = {}
 
-    reset_pickle_files()
+    gender_unique = set()
+    phase_unique = set()
+    locations_unique = set()
+    countries_unique = set()
+    states_unique = set()
+    cities_unique = set()
+
+    file_names = ['age_dict.pkl', 'location_dict.pkl',
+                  'date_dict.pkl', 'str_dict.pkl', 'stop_reason_dict.pkl']
+    file_paths = [f"{PKL_FOLDER}/{name}" for name in file_names]
+
+    reset_files(file_paths)
 
     with open(f"{XML_FOLDER}/trials/all_xml.txt", "r", encoding="UTF-8") as file:
         xml_paths = [line.strip() for line in file]
+
+    reason_dict = csv2whystop(f"{CSV_FOLDER}/IQVIA_trial_outcomes.csv")
+    reason_unique = set(reason_dict.values())
 
     for i, xml_path in tqdm(enumerate(xml_paths), total=len(xml_paths)):
         nct_id = re.search(r"/([^/]+)\.xml$", xml_path).group(1)
@@ -157,7 +174,14 @@ def get_features(batch_size=2048):
         start_date, completion_date = xmlfile2date(xml_path)
         gender, phase, locations, condition, intervention = xmlfile2str(
             xml_path)
-        whystop = xml2whystop(xml_path)
+        whystop = reason_dict[nct_id] if nct_id in reason_dict.keys() else "N/A"
+
+        gender_unique.add(gender)
+        phase_unique.add(phase)
+        locations_unique.update(locations)
+        countries_unique.update(countries)
+        states_unique.update(states)
+        cities_unique.update(cities)
 
         str_dict[nct_id] = {
             "gender": gender,
@@ -192,13 +216,21 @@ def get_features(batch_size=2048):
             save_dict(date_dict, f'{PKL_FOLDER}/date_dict.pkl', append=True)
             save_dict(str_dict, f'{PKL_FOLDER}/str_dict.pkl', append=True)
             save_dict(whystop_dict,
-                      f'{PKL_FOLDER}/stop_reason_dict.pkl', append=True)
+                       f'{PKL_FOLDER}/stop_reason_dict.pkl', append=True)
 
             age_dict.clear()
             str_dict.clear()
             date_dict.clear()
             location_dict.clear()
             whystop_dict.clear()
+
+    save_json(sorted(gender_unique), f'{JSON_FOLDER}/gender.json')
+    save_json(sorted(phase_unique), f'{JSON_FOLDER}/phase.json')
+    save_json(sorted(locations_unique), f'{JSON_FOLDER}/locations.json')
+    save_json(sorted(countries_unique), f'{JSON_FOLDER}/countries.json')
+    save_json(sorted(states_unique), f'{JSON_FOLDER}/states.json')
+    save_json(sorted(cities_unique), f'{JSON_FOLDER}/cities.json')
+    save_json(sorted(reason_unique), f'{JSON_FOLDER}/reason.json')
 
     return None
 
