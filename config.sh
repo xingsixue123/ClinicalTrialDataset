@@ -11,6 +11,17 @@ export CSV_FOLDER="$DATA_FOLDER/csv"
 export JSON_FOLDER="$DATA_FOLDER/json"
 export LEGACY_FOLDER="$CSV_FOLDER/legacy"
 
+export FOLDERS_TO_CREATE=(
+    "$DATA_FOLDER"
+    "$XML_FOLDER"
+    "$PKL_FOLDER/bin/cities"
+    "$PKL_FOLDER/bin/states"
+    "$PKL_FOLDER/bin/countries"
+    "$JSON_FOLDER"
+    "$CSV_FOLDER"
+    "$LEGACY_FOLDER"
+)
+
 export XML_URL="https://clinicaltrials.gov/AllPublicXML.zip"
 export CSV_URL="https://raw.githubusercontent.com/futianfan/clinical-trial-outcome-prediction/refs/heads/main/IQVIA/trial_outcomes_v1.csv"
 

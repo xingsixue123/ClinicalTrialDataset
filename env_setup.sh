@@ -38,7 +38,7 @@ install_pytorch() {
 install_dependencies() {
     echo "Installing additional dependencies..."
     if conda activate "$ENV_NAME"; then
-        if conda install tqdm pandas -y; then
+        if conda install tqdm pandas lxml -y; then
             echo "Additional dependencies installed successfully."
         else
             echo "Failed to install additional dependencies."

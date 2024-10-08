@@ -3,12 +3,9 @@
 # Define variables
 source "./config.sh"
 
-mkdir -p "$DATA_FOLDER"
-mkdir -p "$XML_FOLDER"
-mkdir -p "$PKL_FOLDER"
-mkdir -p "$JSON_FOLDER"
-mkdir -p "$CSV_FOLDER"
-mkdir -p "$LEGACY_FOLDER"
+for folder in "${FOLDERS_TO_CREATE[@]}"; do
+    mkdir -p "$folder"
+done
 
 wget "$XML_URL" -O "$XML_FOLDER/AllPublicXML.zip"
 

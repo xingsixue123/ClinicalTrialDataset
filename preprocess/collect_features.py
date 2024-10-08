@@ -223,6 +223,9 @@ def get_features(batch_size=2**13):
             date_dict.clear()
             location_dict.clear()
             whystop_dict.clear()
+            
+            # break
+            # for smaller test calc
 
     save_json(sorted(gender_unique), f'{JSON_FOLDER}/gender.json')
     save_json(sorted(phase_unique), f'{JSON_FOLDER}/phase.json')
