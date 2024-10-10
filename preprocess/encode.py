@@ -1,4 +1,11 @@
 from tqdm import tqdm
+import time
+
+import os
+import torch
+os.environ["OMP_NUM_THREADS"] = "16"
+os.environ["MKL_NUM_THREADS"] = "16"
+torch.set_num_threads(16)
 
 from config import PKL_FOLDER, JSON_FOLDER
 from preprocess.file_manage import save_dict, load_dict, load_json, reset_files, printPkl, splitPkl, clearPklTemp, load_pkls
@@ -55,14 +62,14 @@ def age2vec(ages):
 
 def match2vec(element, source_file):
     ls = load_json(source_file)
-    ls = [e for e in ls if e not in ["N/A"]]
+    ls = [s for s in ls if s not in ["N/A"]]
 
-    return [1 if element == e else 0 for e in ls]
+    return [1 if s in element else 0 for s in ls]
 
 
 def encode_features(batch_size=2**13):
 
-    splitPkl(f"{PKL_FOLDER}/full_features.pkl")
+    splitPkl(f"{PKL_FOLDER}/full_features.pkl", split_size = 2**14)
 
     splited_file_names = load_pkls(f"{PKL_FOLDER}/temp")
     splited_paths = [
@@ -91,8 +98,9 @@ def encode_features(batch_size=2**13):
         split_dict = load_dict(split_file)
 
         print(f"Running splited file {i}...")
-        
-        file_names = [f"cities/city_{i}.pkl", f"states/state_{i}.pkl", f"countries/country_{i}.pkl"]
+
+        file_names = [
+            f"cities/city_{i}.pkl", f"states/state_{i}.pkl", f"countries/country_{i}.pkl"]
         file_paths = [f"{PKL_FOLDER}/bin/{name}" for name in file_names]
 
         reset_files(file_paths)
@@ -110,6 +118,7 @@ def encode_features(batch_size=2**13):
             phase_vecs[nctid] = match2vec(data[4], f"{JSON_FOLDER}/phase.json")
             reason_vecs[nctid] = match2vec(
                 data[2], f"{JSON_FOLDER}/reason.json")
+            
             city_vecs[nctid] = match2vec(
                 data[10], f"{JSON_FOLDER}/cities.json")
             state_vecs[nctid] = match2vec(
@@ -127,11 +136,14 @@ def encode_features(batch_size=2**13):
                 save_dict(gender_vecs, f"{PKL_FOLDER}/bin/gender.pkl", True)
                 save_dict(phase_vecs, f"{PKL_FOLDER}/bin/phase.pkl", True)
                 save_dict(reason_vecs, f"{PKL_FOLDER}/bin/reason.pkl", True)
-                
+
                 # Too big for merge-saving, must split
-                save_dict(city_vecs, f"{PKL_FOLDER}/bin/cities/city_{i}.pkl", True)
-                save_dict(state_vecs, f"{PKL_FOLDER}/bin/states/state_{i}.pkl", True)
-                save_dict(country_vecs, f"{PKL_FOLDER}/bin/countries/country_{i}.pkl", True)
+                save_dict(
+                    city_vecs, f"{PKL_FOLDER}/bin/cities/city_{i}.pkl", True)
+                save_dict(
+                    state_vecs, f"{PKL_FOLDER}/bin/states/state_{i}.pkl", True)
+                save_dict(country_vecs,
+                          f"{PKL_FOLDER}/bin/countries/country_{i}.pkl", True)
 
                 duration_vecs.clear()
                 min_age_vecs.clear()
@@ -144,10 +156,16 @@ def encode_features(batch_size=2**13):
                 state_vecs.clear()
                 country_vecs.clear()
 
+    clearPklTemp()
+
 
 if __name__ == "__main__":
 
+    st = time.time()
     encode_features()
+    ed = time.time()
+
+    print("Total time:", ed-st)
 
     # printPkl(f"{PKL_FOLDER}/bin/city.pkl")
     # printPkl(f"{PKL_FOLDER}/bin/state.pkl")

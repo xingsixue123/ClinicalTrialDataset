@@ -40,7 +40,7 @@ def load_dict(file_path):
 
 def save_json(data, file_path):
     with open(file_path, 'w', encoding='UTF-8') as f:
-        json.dump(data, f)
+        json.dump(data, f, ensure_ascii=False)
 
 
 def load_json(file_path):
