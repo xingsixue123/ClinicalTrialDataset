@@ -1,3 +1,6 @@
+from preprocess.file_manage import save_dict, load_dict, load_json, reset_files, printPkl, splitPkl, clearPklTemp, load_pkls
+from config import PKL_FOLDER, JSON_FOLDER
+from multiprocessing import Pool, Lock, Manager
 from tqdm import tqdm
 import time
 
@@ -6,9 +9,6 @@ import torch
 os.environ["OMP_NUM_THREADS"] = "16"
 os.environ["MKL_NUM_THREADS"] = "16"
 torch.set_num_threads(16)
-
-from config import PKL_FOLDER, JSON_FOLDER
-from preprocess.file_manage import save_dict, load_dict, load_json, reset_files, printPkl, splitPkl, clearPklTemp, load_pkls
 
 
 def dur2vec(duration):
@@ -67,25 +67,28 @@ def match2vec(element, source_file):
     return [1 if s in element else 0 for s in ls]
 
 
-def encode_features(batch_size=2**13):
+lock = None
 
-    splitPkl(f"{PKL_FOLDER}/full_features.pkl", split_size = 2**14)
 
-    splited_file_names = load_pkls(f"{PKL_FOLDER}/temp")
-    splited_paths = [
-        f"{PKL_FOLDER}/temp/{name}" for name in splited_file_names]
+def init(l):
+    global lock
+    lock = l
 
-    file_names = ["gender.pkl", "duration.pkl", "min_age.pkl",
-                  "max_age.pkl", "age_span.pkl", "phase.pkl", "reason.pkl"]
-    # "city.pkl", "state.pkl", "country.pkl"
+
+def process_chunk(split_file, index):
+    split_dict = load_dict(split_file)
+
+    file_names = [f"cities/city_{index}.pkl",
+                  f"states/state_{index}.pkl", f"countries/country_{index}.pkl"]
     file_paths = [f"{PKL_FOLDER}/bin/{name}" for name in file_names]
 
-    reset_files(file_paths)
+    with lock:
+        reset_files(file_paths)
 
+    duration_vecs = {}
     min_age_vecs = {}
     max_age_vecs = {}
     age_span_vecs = {}
-    duration_vecs = {}
     gender_vecs = {}
     phase_vecs = {}
     reason_vecs = {}
@@ -93,68 +96,58 @@ def encode_features(batch_size=2**13):
     state_vecs = {}
     country_vecs = {}
 
-    for i, split_file in enumerate(splited_paths):
+    for nctid, data in split_dict.items():
+        duration_vecs[nctid] = dur2vec(data[0][2])
+        min_age_vecs[nctid], max_age_vecs[nctid], age_span_vecs[nctid] = age2vec(
+            data[1])
+        gender_vecs[nctid] = match2vec(data[3], f"{JSON_FOLDER}/gender.json")
+        phase_vecs[nctid] = match2vec(data[4], f"{JSON_FOLDER}/phase.json")
+        reason_vecs[nctid] = match2vec(data[2], f"{JSON_FOLDER}/reason.json")
+        city_vecs[nctid] = match2vec(data[10], f"{JSON_FOLDER}/cities.json")
+        state_vecs[nctid] = match2vec(data[9], f"{JSON_FOLDER}/states.json")
+        country_vecs[nctid] = match2vec(
+            data[8], f"{JSON_FOLDER}/countries.json")
 
-        split_dict = load_dict(split_file)
+    with lock:
+        save_dict(duration_vecs, f"{PKL_FOLDER}/bin/duration.pkl", True)
+        save_dict(min_age_vecs, f"{PKL_FOLDER}/bin/min_age.pkl", True)
+        save_dict(max_age_vecs, f"{PKL_FOLDER}/bin/max_age.pkl", True)
+        save_dict(age_span_vecs, f"{PKL_FOLDER}/bin/age_span.pkl", True)
+        save_dict(gender_vecs, f"{PKL_FOLDER}/bin/gender.pkl", True)
+        save_dict(phase_vecs, f"{PKL_FOLDER}/bin/phase.pkl", True)
+        save_dict(reason_vecs, f"{PKL_FOLDER}/bin/reason.pkl", True)
+        save_dict(city_vecs, f"{PKL_FOLDER}/bin/cities/city_{index}.pkl", True)
+        save_dict(
+            state_vecs, f"{PKL_FOLDER}/bin/states/state_{index}.pkl", True)
+        save_dict(country_vecs,
+                  f"{PKL_FOLDER}/bin/countries/country_{index}.pkl", True)
 
-        print(f"Running splited file {i}...")
 
-        file_names = [
-            f"cities/city_{i}.pkl", f"states/state_{i}.pkl", f"countries/country_{i}.pkl"]
-        file_paths = [f"{PKL_FOLDER}/bin/{name}" for name in file_names]
+def process_with(index_and_path):
+    index, path = index_and_path
 
-        reset_files(file_paths)
+    return process_chunk(path, index)
 
-        for j, (nctid, data) in tqdm(enumerate(split_dict.items()), total=len(split_dict)):
 
-            # columns = ['nctid', 'date', 'age', 'reason', 'gender', 'phase',
-            # 'locations', 'condition', 'intervention', 'countries', 'states', 'cities']
+def encode_features(batch_size=2**13, max_cpu=16):
+    splitPkl(f"{PKL_FOLDER}/full_features.pkl", split_size=batch_size)
+    splited_file_names = load_pkls(f"{PKL_FOLDER}/temp")
+    splited_paths = [
+        f"{PKL_FOLDER}/temp/{name}" for name in splited_file_names]
 
-            duration_vecs[nctid] = dur2vec(data[0][2])
-            min_age_vecs[nctid], max_age_vecs[nctid], age_span_vecs[nctid] = age2vec(
-                data[1])
-            gender_vecs[nctid] = match2vec(
-                data[3], f"{JSON_FOLDER}/gender.json")
-            phase_vecs[nctid] = match2vec(data[4], f"{JSON_FOLDER}/phase.json")
-            reason_vecs[nctid] = match2vec(
-                data[2], f"{JSON_FOLDER}/reason.json")
-            
-            city_vecs[nctid] = match2vec(
-                data[10], f"{JSON_FOLDER}/cities.json")
-            state_vecs[nctid] = match2vec(
-                data[9], f"{JSON_FOLDER}/states.json")
-            country_vecs[nctid] = match2vec(
-                data[8], f"{JSON_FOLDER}/countries.json")
+    file_names = ["gender.pkl", "duration.pkl", "min_age.pkl",
+                  "max_age.pkl", "age_span.pkl", "phase.pkl", "reason.pkl"]
+    file_paths = [f"{PKL_FOLDER}/bin/{name}" for name in file_names]
 
-            if (j + 1) % batch_size == 0 or (j + 1) == len(split_dict):
-                save_dict(duration_vecs,
-                          f"{PKL_FOLDER}/bin/duration.pkl", True)
-                save_dict(min_age_vecs, f"{PKL_FOLDER}/bin/min_age.pkl", True)
-                save_dict(max_age_vecs, f"{PKL_FOLDER}/bin/max_age.pkl", True)
-                save_dict(age_span_vecs,
-                          f"{PKL_FOLDER}/bin/age_span.pkl", True)
-                save_dict(gender_vecs, f"{PKL_FOLDER}/bin/gender.pkl", True)
-                save_dict(phase_vecs, f"{PKL_FOLDER}/bin/phase.pkl", True)
-                save_dict(reason_vecs, f"{PKL_FOLDER}/bin/reason.pkl", True)
+    reset_files(file_paths)
 
-                # Too big for merge-saving, must split
-                save_dict(
-                    city_vecs, f"{PKL_FOLDER}/bin/cities/city_{i}.pkl", True)
-                save_dict(
-                    state_vecs, f"{PKL_FOLDER}/bin/states/state_{i}.pkl", True)
-                save_dict(country_vecs,
-                          f"{PKL_FOLDER}/bin/countries/country_{i}.pkl", True)
+    indexed_paths = list(enumerate(splited_paths))
 
-                duration_vecs.clear()
-                min_age_vecs.clear()
-                max_age_vecs.clear()
-                age_span_vecs.clear()
-                gender_vecs.clear()
-                phase_vecs.clear()
-                reason_vecs.clear()
-                city_vecs.clear()
-                state_vecs.clear()
-                country_vecs.clear()
+    lock = Lock()
+    # Mutex
+
+    with Pool(processes=max_cpu, initializer=init, initargs=(lock,)) as pool:
+        list(tqdm(pool.imap(process_with, indexed_paths), total=len(indexed_paths)))
 
     clearPklTemp()
 
@@ -162,10 +155,10 @@ def encode_features(batch_size=2**13):
 if __name__ == "__main__":
 
     st = time.time()
-    encode_features()
+    encode_features(max_cpu=16)
     ed = time.time()
 
-    print("Total time:", ed-st)
+    print(f"Total time: {int(ed-st)} sec.")
 
     # printPkl(f"{PKL_FOLDER}/bin/city.pkl")
     # printPkl(f"{PKL_FOLDER}/bin/state.pkl")
