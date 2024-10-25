@@ -17,6 +17,8 @@ export FOLDERS_TO_CREATE=(
     "$PKL_FOLDER/bin/cities"
     "$PKL_FOLDER/bin/states"
     "$PKL_FOLDER/bin/countries"
+    "$PKL_FOLDER/bin/diseases"
+    "$PKL_FOLDER/bin/drugs"
     "$JSON_FOLDER"
     "$CSV_FOLDER"
     "$LEGACY_FOLDER"
@@ -28,3 +30,7 @@ export CSV_URL="https://raw.githubusercontent.com/futianfan/clinical-trial-outco
 export LPY_URLS="https://raw.githubusercontent.com/futianfan/clinical-trial-outcome-prediction/refs/heads/main/IQVIA/nctid2label.py"
 export L1_URL="https://raw.githubusercontent.com/futianfan/clinical-trial-outcome-prediction/refs/heads/main/IQVIA/outcome2label.txt"
 export L2_URL="https://raw.githubusercontent.com/futianfan/clinical-trial-outcome-prediction/refs/heads/main/IQVIA/outcome2label2.txt"
+
+################ User Config Variables ################
+
+export LABEL="$LEGACY_FOLDER/outcome2label2.txt"

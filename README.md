@@ -15,6 +15,7 @@
 ### Preprocessing
 
 - Run "python -m preprocess.execute"
+  - Encoding does not work automatically, if required, do attatch "-e" at the back.
 
 ### Progress
 
