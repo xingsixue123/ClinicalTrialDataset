@@ -26,9 +26,5 @@ if __name__ == "__main__":
         if sys.argv[1] in ["-e"]:
             execute(encode= True)
             exit()
-        if sys.argv[1] in ["-t"]:
-            execute()
-            
-            exit()
 
-    execute()
+    print("Error occured, type '-h' for help")
