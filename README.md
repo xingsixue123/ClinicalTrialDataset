@@ -2,34 +2,38 @@
 
 ## Setup
 
-- Run ```./env_setup.sh```
-  - If permission denined, do ```chmod +x env_setup.sh``` & ```chmod +x config.sh```
+- Run the setup file
+  - ```./env_setup.sh```
+  - If permission denined, do:
+    - ```chmod +x env_setup.sh```
+    - ```chmod +x config.sh```
 
 ## Data management
 
 ### Download the data
 
-- Run "./download_data.sh"
+- Run the downlad file
+  - ```./download_data.sh```
   - 'y' if message appears.
 
 ### Processing the data
 
 - Activate conda
 
-- Run "python -m process -h"
+- ```python -m process -h```
   - It will show what available options are present.
 
-- Run "python -m process"
+- ```python -m process```
   - It will produce feature extraction file under data/csv/full_features.csv.
 
-- Run "python -m process -e"
+- ```python -m process -e```
   - It will create one-hot encoded files under pkl/bin folder.
   - Takes time to produce.
 
-- Run "python -m process -t [FR] --pass"
+- ```python -m process -t [FR] --pass```
   - It will produce csv file, but for the specific ('FR') use.
-  - "--pass" indicate that we already created full_features.csv.
-    - Without "--pass", it will run preprocess before creating specific csv.
+  - ```--pass``` indicate that we already created full_features.csv.
+    - Without ```--pass```, it will run preprocess before creating specific csv.
 
 ### Progress
 
