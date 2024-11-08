@@ -3,13 +3,13 @@ import os
 import pandas as pd
 from tqdm import tqdm
 
-from config import LABEL_FILE, OUTPUT_FOLDER
+from config import LABEL_FILE, CSV_FOLDER, OUTPUT_FOLDER
 from preprocess.file_manage import load_csv
 
 
 def label_and_drop():
 
-    df = load_csv(f"{OUTPUT_FOLDER}/full_features.csv")
+    df = load_csv(f"{CSV_FOLDER}/full_features.csv")
 
     label_dict = {}
 

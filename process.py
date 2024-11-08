@@ -39,6 +39,7 @@ if __name__ == "__main__":
             exit()
     else:
         execute(features=True, encode=False)
+        exit()
 
     print("Error Occured, type '-h' for help.")
         
