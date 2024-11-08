@@ -130,7 +130,9 @@ def csv2whystop(csv_file):
                 ", ", 1)[1] if ", " in outcome else "No reason"
             reasons.append(reason)
         elif "Completed" in outcome:
-            reasons.append("N/A")
+            reason = outcome.split(
+                ", ", 1)[1] if ", " in outcome else "N/A"
+            reasons.append(reason)
         else:
             reasons.append("")
     for id, reason in zip(df['studyid'], reasons):
@@ -196,8 +198,7 @@ def get_features(batch_size=2**13):
         start_date, completion_date = xmlfile2date(xml_path)
         gender, phase, locations, condition, intervention = xmlfile2str(
             xml_path)
-        whystop = reason_dict[nct_id] if nct_id in reason_dict.keys(
-        ) else "N/A"
+        whystop = reason_dict[nct_id] if nct_id in reason_dict else "N/A"
 
         gender_unique.add(gender)
         phase_unique.add(phase)

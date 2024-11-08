@@ -30,8 +30,9 @@ XML_FOLDER = config.get("XML_FOLDER")
 PKL_FOLDER = config.get("PKL_FOLDER")
 JSON_FOLDER = config.get("JSON_FOLDER")
 CSV_FOLDER = config.get("CSV_FOLDER")
+OUTPUT_FOLDER = config.get("OUTPUT_FOLDER")
 
 LABEL_FILE = config.get("LABEL")
 
-columns = ['nctid', 'drug', 'date', 'age', 'reason', 'gender', 'phase',
-           'locations', 'condition', 'countries', 'states', 'cities', 'intervention']  # manually set
+columns = ['nctid', 'age', 'date', 'drug', 'intervention', 'countries', 'states',
+           'cities', 'reason', 'gender', 'phase', 'locations', 'condition']  # manually set

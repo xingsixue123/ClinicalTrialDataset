@@ -10,10 +10,12 @@ export PKL_FOLDER="$DATA_FOLDER/pkl"
 export CSV_FOLDER="$DATA_FOLDER/csv"
 export JSON_FOLDER="$DATA_FOLDER/json"
 export LEGACY_FOLDER="$CSV_FOLDER/legacy"
+export OUTPUT_FOLDER="$BASE_DIR/output"
 
 export FOLDERS_TO_CREATE=(
     "$DATA_FOLDER"
     "$XML_FOLDER"
+    "$OUTPUT_FOLDER"
     "$PKL_FOLDER/bin/cities"
     "$PKL_FOLDER/bin/states"
     "$PKL_FOLDER/bin/countries"
