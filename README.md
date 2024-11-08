@@ -2,8 +2,8 @@
 
 ## Setup
 
-- Run "./env_setup.sh"
-  - If permission denined, do "chmod +x env_setup.sh" & "chmod +x config.sh"
+- Run ```./env_setup.sh```
+  - If permission denined, do ```chmod +x env_setup.sh``` & ```chmod +x config.sh```
 
 ## Data management
 
@@ -13,6 +13,8 @@
   - 'y' if message appears.
 
 ### Processing the data
+
+- Activate conda
 
 - Run "python -m process -h"
   - It will show what available options are present.

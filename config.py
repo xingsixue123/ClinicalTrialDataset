@@ -34,5 +34,5 @@ OUTPUT_FOLDER = config.get("OUTPUT_FOLDER")
 
 LABEL_FILE = config.get("LABEL")
 
-columns = ['nctid', 'drug', 'date', 'age', 'reason', 'gender', 'phase',
-           'locations', 'condition', 'countries', 'states', 'cities', 'intervention']  # manually set
+columns = ['nctid', 'age', 'date', 'drug', 'intervention', 'countries', 'states',
+           'cities', 'reason', 'gender', 'phase', 'locations', 'condition']  # manually set
