@@ -18,7 +18,7 @@ def reset_files(paths):
 def load_pkls(file_dir):
     names = [name for name in os.listdir(file_dir) if name.endswith(
         '.pkl') and not name.startswith('full')]
-    return names
+    return sorted(names)
 
 
 def save_dict(data, file_path, append=False):

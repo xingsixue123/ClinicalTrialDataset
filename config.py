@@ -30,6 +30,7 @@ XML_FOLDER = config.get("XML_FOLDER")
 PKL_FOLDER = config.get("PKL_FOLDER")
 JSON_FOLDER = config.get("JSON_FOLDER")
 CSV_FOLDER = config.get("CSV_FOLDER")
+OUTPUT_FOLDER = config.get("OUTPUT_FOLDER")
 
 LABEL_FILE = config.get("LABEL")
 

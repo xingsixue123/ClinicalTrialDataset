@@ -12,10 +12,22 @@
 - Run "./download_data.sh"
   - 'y' if message appears.
 
-### Preprocessing
+### Processing the data
 
-- Run "python -m preprocess.execute"
-  - Encoding does not work automatically, if required, do attatch "-e" at the back.
+- Run "python -m process -h"
+  - It will show what available options are present.
+
+- Run "python -m process"
+  - It will produce feature extraction file under data/csv/full_features.csv.
+
+- Run "python -m process -e"
+  - It will create one-hot encoded files under pkl/bin folder.
+  - Takes time to produce.
+
+- Run "python -m process -t [FR] --pass"
+  - It will produce csv file, but for the specific ('FR') use.
+  - "--pass" indicate that we already created full_features.csv.
+    - Without "--pass", it will run preprocess before creating specific csv.
 
 ### Progress
 
