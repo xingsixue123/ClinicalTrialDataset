@@ -30,10 +30,9 @@
   - It will create one-hot encoded files under pkl/bin folder.
   - Takes time to produce.
 
-- ```python -m process -t FR --pass```
-  - It will produce csv file, but for the specific ([FR]) use.
-  - ```--pass``` indicate that we already created full_features.csv.
-    - Without ```--pass```, it will run preprocess before creating specific csv.
+- ```python -m process -t <output_name.csv>```
+  - It will produce csv file named as defined.
+  - If no name is input, then it will create "output.csv" by default.
 
 ### Progress
 
