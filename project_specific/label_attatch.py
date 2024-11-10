@@ -7,7 +7,7 @@ from config import LABEL_FILE, CSV_FOLDER, OUTPUT_FOLDER
 from preprocess.file_manage import load_csv
 
 
-def label_and_drop():
+def label_and_drop(file_name = "output.csv"):
 
     df = load_csv(f"{CSV_FOLDER}/full_features.csv")
 
@@ -42,7 +42,7 @@ def label_and_drop():
 
     df = pd.DataFrame(filtered_rows).reset_index(drop=True)
 
-    csv_path = os.path.join(OUTPUT_FOLDER, "failure_reasoning.csv")
+    csv_path = os.path.join(OUTPUT_FOLDER, file_name)
     df.to_csv(csv_path, index=False)
 
     # edf = pd.DataFrame(errors).reset_index(drop=True)
