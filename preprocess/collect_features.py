@@ -119,7 +119,7 @@ def xmlfile2str(xml_file):
 
 
 def csv2whystop(csv_file):
-    df = load_csv(csv_file)
+    df = load_csv(csv_file, sep= ',', tolist=False)
 
     reason_dict = {}
     reasons = []
@@ -131,7 +131,7 @@ def csv2whystop(csv_file):
             reasons.append(reason)
         elif "Completed" in outcome:
             reason = outcome.split(
-                ", ", 1)[1] if ", " in outcome else "N/A"
+                ", ", 1)[1] if ", " in outcome else "Completed"
             reasons.append(reason)
         else:
             reasons.append("")
@@ -218,10 +218,10 @@ def get_features(batch_size=2**13):
             drug_dict[nct_id] = ["N/A"]
 
         str_dict[nct_id] = {
-            "gender": gender,
-            "phase": phase,
+            "gender": [gender],
+            "phase": [phase],
             "locations": locations,
-            "condition": condition,
+            "condition": [condition],
         }
 
         location_dict[nct_id] = {
@@ -232,7 +232,7 @@ def get_features(batch_size=2**13):
 
         duration = calculate_duration(
             start_date, completion_date) if start_date and completion_date else -1
-        date_dict[nct_id] = [start_date, completion_date, duration]
+        date_dict[nct_id] = [start_date, completion_date, int(duration)]
 
         min_age = parse_age(min_age)
         max_age = parse_age(max_age)
@@ -240,7 +240,7 @@ def get_features(batch_size=2**13):
                                            1 and max_age != -1) else -1
 
         age_dict[nct_id] = [min_age, max_age, age_span]
-        whystop_dict[nct_id] = whystop
+        whystop_dict[nct_id] = [whystop]
 
         if (i + 1) % batch_size == 0 or (i + 1) == len(xml_paths):
             save_dict(age_dict, f'{PKL_FOLDER}/age_dict.pkl', append=True)
@@ -261,7 +261,7 @@ def get_features(batch_size=2**13):
             intervention_dict.clear()
             drug_dict.clear()
 
-            # break
+            break
             # for smaller test calc
 
     save_json(sorted(gender_unique), f'{JSON_FOLDER}/gender.json')
