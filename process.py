@@ -4,7 +4,9 @@ import sys
 from preprocess.execute import execute
 from project_specific.label_attatch import label_and_drop as fr_label
 from project_specific.collect_criteria import extract_criteria as ex_crit
+from project_specific.create_json import identify_unique as sv_json
 from encode.onehot import encode_features as encode
+from encode.protocol_encode import save_sentence_bert_dict_pkl as semb
 from config import BASE_DIR
 
 def show_help():
@@ -26,9 +28,11 @@ if __name__ == "__main__":
             exit()
         elif sys.argv[1] in ["-e", "-encode"]:
             if len(sys.argv) < 3:
+                sv_json()
                 encode()
             else:
                 output_path = f"{sys.argv[2]}"
+                sv_json(output_path)
                 encode(output_path)
             exit()
         elif sys.argv[1] in ["-l", "-label"]:
@@ -48,12 +52,14 @@ if __name__ == "__main__":
                 err = fr_label()
                 error_call(err)
                 ex_crit()
+                sv_json()
                 encode()
             else:
                 output_path = f"{sys.argv[2]}"
                 err = fr_label(output_path)
                 error_call(err)
                 ex_crit(output_path)
+                sv_json(output_path)
                 encode(output_path)
             exit()
         else:
