@@ -56,7 +56,7 @@ def load_csv(file_path, sep='|', tolist=True):
         return df
 
     for col in df.columns:
-        if col not in ['nctid', 'label']:
+        if col not in ['nctid', 'label', 'criteria']:
             df[col] = df[col].apply(lambda x: ast.literal_eval(x))
 
     return df
