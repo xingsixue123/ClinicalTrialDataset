@@ -1,7 +1,7 @@
 from preprocess.file_manage import save_dict, load_dict, save_json, load_json, reset_files, load_csv, splitPkl, clearPklTemp, load_pkls
 from config import OUTPUT_FOLDER, JSON_FOLDER, PKL_FOLDER
 from multiprocessing import Pool, Lock, Manager
-from encode.util import calc_stdv
+import numpy
 from tqdm import tqdm
 import time
 
@@ -11,6 +11,50 @@ os.environ["OMP_NUM_THREADS"] = "16"
 os.environ["MKL_NUM_THREADS"] = "16"
 torch.set_num_threads(16)
 
+def calc_stdv(values:list[int]):
+    std = numpy.std(values)
+    mean = numpy.mean(values)
+
+    return mean, std
+
+
+def onehot_encoder(unique_values: list, value: list): 
+    """
+    Converts a list of values into a one-hot encoded vector with a validity flag.
+
+    Parameters:
+    - unique_values (list): The list of unique reference values (e.g., ['a', 'b', 'c']).
+    - value (list or None): A list of values to encode (e.g., ['a']), or None(missing data).
+
+    Encoding logic:
+    1. A one-hot vector is created based on the presence of elements from `value` in `unique_values`.
+       - Each position corresponds to a value in `unique_values`.
+       - If the value is present, the corresponding position is 1; otherwise, 0.
+    2. A validity placeholder is prepended to the one-hot vector:
+       - 1 if `value` is not None (even if it's empty) and all elements are either valid or invalid.
+       - 0 if `value` is None (i.e., no information is available).
+    
+    Examples:
+        unique_values = ['a', 'b', 'c']
+
+        value = ['a']       → [1, 1, 0, 0]
+        value = ['b', 'c']  → [1, 0, 1, 1]
+        value = []          → [1, 0, 0, 0]
+        value = None        → [0, 0, 0, 0]
+
+    Returns:
+    - list: A one-hot encoded list with a leading validity flag.
+    """
+    if value is None:
+        return [0] + [0] * len(unique_values)
+    
+    if not isinstance(value, list):
+        value = [value]
+    
+    onehot = [1 if v in value else 0 for v in unique_values]
+    valid_flag = 1  # Value is not None, considered valid input (even if empty)
+    
+    return [valid_flag] + onehot
 
 def intlist2vec(mean, std, val):
     z = (val-mean) / std if std != 0 else 0

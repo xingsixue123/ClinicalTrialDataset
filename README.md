@@ -8,7 +8,8 @@
     - ```chmod +x env_setup.sh```
     - ```chmod +x config.sh```
 
-## Data management
+<!-- to be solved: some extra env dependencies -->
+- Activate conda
 
 ### Download the data
 
@@ -16,9 +17,21 @@
   - ```./download_data.sh```
   - 'y' if message appears.
 
-### Processing the data
+### Processing the data (example task: failure reason prediction)
 
-- Activate conda
+- ```python -m process```
+  - Creates feature df under /data/csv/full_features.csv.
+
+- ```python -m process -l failure_reason.csv```
+  - Creates failure_reason.csv, with Labels assigned
+
+- ```python encode.py --targetfile failure_reason.csv```
+  - failure_reason.csv, the Target Dataframe to encode
+  - Creates feature embeddings under /output/embs
+
+
+
+### Other Instructions
 
 #### Running the full code
 
@@ -43,3 +56,5 @@
   - It will create one-hot encoded files under output/bin folder.
   - Then it creates sentence embedding files from the criteria.
   - Takes time to produce.
+
+
