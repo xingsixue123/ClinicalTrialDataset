@@ -36,6 +36,17 @@ if [ $? -eq 0 ]; then
         echo "Failed to download the legacy files."
     fi
 
+
+
+    # ICD-10-CM embedding download
+    ICD10_URL="https://github.com/kaneplusplus/icd-10-cm-embedding/blob/main/embedding-data/icd-10-cm-2022-0050.csv.gz?raw=true"
+    OUTPUT="$CSV_FOLDER/icd-10-cm-2022-0050.csv.gz"
+    wget -O "$OUTPUT" "$URL"
+    # unzip the file
+    gunzip "$OUTPUT"
+    echo "ICD-10-CM embedding downloaded and extracted to $CSV_FOLDER/icd-10-cm-2022-0050.csv"
+
+
 else
     echo "Failed to download file. Please refer to README: Issues."
 fi
