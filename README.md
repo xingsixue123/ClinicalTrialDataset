@@ -58,3 +58,12 @@
   - Takes time to produce.
 
 
+```python encode.py --targetfile output.csv --icd10 --icd-emb-size 50```
+```python encode.py --targetfile output.csv --icd10 --icd-emb-size 100```
+```python encode.py --targetfile output.csv --icd10 --icd-emb-size 1000```
+
+```python your_script.py --targetfile output.csv --smiles```
+```python your_script.py --targetfile output.csv --smiles --use-pubchem```
+
+```python your_script.py --targetfile output.csv --criteria```
+```python your_script.py --targetfile output.csv --criteria --criteria-type paragraph```

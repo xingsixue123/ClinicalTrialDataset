@@ -1,12 +1,11 @@
 import numpy
 import pubchempy as pcp
-import icd10
 from tqdm import tqdm 
 import torch 
 torch.manual_seed(0)
 from torch import nn 
 import torch.nn.functional as F
-from config import CSV_FOLDER, OUTPUT_FOLDER, JSON_FOLDER, PKL_FOLDER, COUNTRY_EMB_SIZE, STATE_EMB_SIZE, CITY_EMB_SIZE
+from config import CSV_FOLDER, OUTPUT_FOLDER, JSON_FOLDER, PKL_FOLDER, COUNTRY_EMB_SIZE, STATE_EMB_SIZE, CITY_EMB_SIZE, DISEASE_ICD_EMB_SIZE
 from encode.onehot import age2vec, onehot_encoder
 import pandas as pd
 from rapidfuzz import process, fuzz
@@ -15,6 +14,8 @@ from transformers import AutoTokenizer, AutoModel
 import ast
 import time
 import json
+import pickle as pkl
+
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -26,42 +27,49 @@ model.to(device)
 
 
 
+class ProjectionLayerManager:
+    def __init__(self):
+        self.layers = {
+            COUNTRY_EMB_SIZE: nn.Linear(model.config.hidden_size, COUNTRY_EMB_SIZE).to(device),
+            STATE_EMB_SIZE: nn.Linear(model.config.hidden_size, STATE_EMB_SIZE).to(device),
+            CITY_EMB_SIZE: nn.Linear(model.config.hidden_size, CITY_EMB_SIZE).to(device),
+        }
+
+    def get_layer(self, output_length):
+        return self.layers[output_length]
+
+
+
+# Global instance
+projection_manager = ProjectionLayerManager()
+
 def biobert_encoder(output_length, sentence):
     
-    
-    
-    if output_length == 768: # Default BioBERT output length
+    assert output_length in projection_manager.layers or output_length == 768, \
+        f"Unsupported output_length: {output_length}"
 
-        inputs = tokenizer(sentence, return_tensors="pt", truncation=True, padding=True, max_length=512)
-        # to device
-        inputs.to(device)
-        
-        with torch.no_grad(): 
-            outputs = model(**inputs)
-        cls_embedding = outputs.last_hidden_state[:, 0, :].squeeze()
-        
-        return cls_embedding
+    inputs = tokenizer(sentence, return_tensors="pt", truncation=True, padding=True, max_length=512)
+    inputs = {k: v.to(device) for k, v in inputs.items()}
+
+    with torch.no_grad():
+        outputs = model(**inputs)
+    cls_embedding = outputs.last_hidden_state[:, 0, :]  # shape: (1, 768)
+
+    if output_length == 768:
+        result = cls_embedding.squeeze(0)
+
+    else:
+        projection_layer = projection_manager.get_layer(output_length)
+        result = projection_layer(cls_embedding).squeeze(0)
+
+    result = result.detach().cpu()
+
+    return result
     
-    else: # Custom projection to a different output length
-        
-        torch.manual_seed(42)
-        global projection_layer
-        
-        
-        # Projection
-        projection_layer = nn.Linear(model.config.hidden_size, output_length).to(device)
-        inputs = tokenizer(sentence, return_tensors="pt", truncation=True, padding=True, max_length=512)
-        inputs.to(device)
-        
-        with torch.no_grad():  
-            outputs = model(**inputs)
-        cls_embedding = outputs.last_hidden_state[:, 0, :]  # shape: (1, 768)
-        
-        # Project to desired output length
-        projected = projection_layer(cls_embedding)  # shape: (1, output_length)
-        
-        return projected.squeeze(0)
-    
+
+
+
+
 def load_smiles_dict():
     
     drug2smiles = json.load(open(f"{JSON_FOLDER}/drug2smiles.json", "r"))
@@ -148,15 +156,18 @@ def generate_smiles_embeddings(target_file, use_pubchem=False): # default: "outp
     return
 
 
-ICD_PATH = f"{CSV_FOLDER}/icd-10-cm-2022-0050.csv"
 
-def get_icd10_emb(disease_name, score_threshold=90):
+
+def get_icd10_emb(disease_name, emb_size, icd10_data, score_threshold=90):
     """
     Find the most similar ICD-10 description and return its embedding as a torch tensor (shape = 50,).
     If similarity is below the threshold, return array of 0.5.
     """
-    # Load the CSV
-    icd10_data = pd.read_csv(ICD_PATH)
+
+    if emb_size not in DISEASE_ICD_EMB_SIZE:
+        raise ValueError(f"Unsupported embedding size: {emb_size}. Supported sizes are: {DISEASE_ICD_EMB_SIZE}")
+
+
 
     # Build list of descriptions
     descriptions = icd10_data['desc'].tolist()
@@ -166,14 +177,12 @@ def get_icd10_emb(disease_name, score_threshold=90):
     for desc in descriptions:
         dl = desc.lower()
         if dn in dl or dl in dn:
+            
             row = icd10_data[icd10_data['desc'] == desc].iloc[0]
-            emb = row[[f'V{i}' for i in range(1, 51)]].values.astype(float)
+            emb = row[[f'V{i}' for i in range(1, emb_size + 1)]].values.astype(float)
             emb =  torch.tensor(emb, dtype=torch.float32) / 100.0  # Normalize to [-1, 1] range
 
-
-            
             return emb
-
 
     # Candidates to try fuzzy matching
     candidates = [disease_name, disease_name + ", unspecified"]
@@ -191,23 +200,37 @@ def get_icd10_emb(disease_name, score_threshold=90):
     if best_match and best_score >= score_threshold:
         best_desc = best_match[0]
         row = icd10_data[icd10_data['desc'] == best_desc].iloc[0]
-        emb = row[[f'V{i}' for i in range(1, 51)]].values.astype(float)
-        
-   
-        
+        emb = row[[f'V{i}' for i in range(1, emb_size + 1)]].values.astype(float)
         emb =  torch.tensor(emb, dtype=torch.float32)/100.0  # Normalize to [-1, 1] range
 
         return emb
+    
     else:
-        
-        
         return None
 
 
-def generate_icd10_embeddings(target_file): # default: "output.csv"
+ICD_50_PATH = f"{CSV_FOLDER}/icd-10-cm-2022-0050.csv"
+ICD_100_PATH = f"{CSV_FOLDER}/icd-10-cm-2022-0100.csv"
+ICD_1000_PATH = f"{CSV_FOLDER}/icd-10-cm-2022-1000.csv"
+
+def generate_icd10_embeddings(target_file, emb_size=50): # default: "output.csv"
     """
     Generate embedding dict for a list of disease names.
     """
+    
+    if emb_size not in DISEASE_ICD_EMB_SIZE:
+        raise ValueError(f"Unsupported embedding size: {emb_size}. Supported sizes are: {DISEASE_ICD_EMB_SIZE}")
+    if emb_size == 50:
+        ICD_PATH = ICD_50_PATH
+    elif emb_size == 100:
+        ICD_PATH = ICD_100_PATH
+    elif emb_size == 1000:
+        ICD_PATH = ICD_1000_PATH
+    
+    # Load the CSV
+    icd10_data = pd.read_csv(ICD_PATH)
+   
+    
     df = pd.read_csv(f"{OUTPUT_FOLDER}/{target_file}", sep="|")
     
     #df = df.head(10)  # !!! For testing purposes
@@ -220,7 +243,7 @@ def generate_icd10_embeddings(target_file): # default: "output.csv"
         icd_emb_list = []
         diseases = ast.literal_eval(row["condition"]) if isinstance(row["condition"], str) else row["condition"]
         for disease in diseases:
-            icd_emb = get_icd10_emb(disease)
+            icd_emb = get_icd10_emb(disease, emb_size, icd10_data)
         
             if icd_emb is not None and isinstance(icd_emb, torch.Tensor):
                 icd_emb_list.append(icd_emb)
@@ -231,7 +254,7 @@ def generate_icd10_embeddings(target_file): # default: "output.csv"
             valid_embs += 1
         else:
             # Return a fallback tensor of 0.5s
-            pooled_emb = torch.full((50,), 0.5, dtype=torch.float32)
+            pooled_emb = torch.full((emb_size,), 0.5, dtype=torch.float32)
         
         # print(len(icd_emb_list), "diseases found for nctid:", row["nctid"])
         # print("Pooled embedding:", pooled_emb)
@@ -343,6 +366,7 @@ def generate_location_embeddings(target_file, country_emb_size = COUNTRY_EMB_SIZ
     df = pd.read_csv(f"{OUTPUT_FOLDER}/{target_file}", sep="|")
     
     #df = df.head(10)  # !!! For testing purposes
+    #df = df.iloc[20240:]
     
     valid_country_embs = 0
     valid_state_embs = 0
@@ -364,6 +388,9 @@ def generate_location_embeddings(target_file, country_emb_size = COUNTRY_EMB_SIZ
         state_str = ", ".join(states)
         city_str = ", ".join(cities)
         
+        # print(f"nctid: {row['nctid']}, length of countries: {len(country_str)}, length of states: {len(state_str)}, length of cities: {len(city_str)}")
+        # breakpoint()
+        
         #print(f"Country: {country_str},\nState: {state_str},\nCity: {city_str}")
         
         if country_str and isinstance(country_str, str) and country_str.strip():
@@ -383,10 +410,17 @@ def generate_location_embeddings(target_file, country_emb_size = COUNTRY_EMB_SIZ
             valid_city_embs += 1
         else:
             city_emb = torch.full((city_emb_size,), 0.5, dtype=torch.float32)
+        
+            
 
         countries_emb_dict[row["nctid"]] = country_emb
         states_emb_dict[row["nctid"]] = state_emb
         cities_emb_dict[row["nctid"]] = city_emb
+        
+        
+
+
+
         
     save_path = f"{OUTPUT_FOLDER}/embs/{target_file.split('.')[0]}_countries_emb_dict.pt"
     torch.save(countries_emb_dict, save_path)
@@ -452,7 +486,38 @@ def generate_misc_feature_embeddings(target_file):
     save_path = f"{OUTPUT_FOLDER}/embs/{target_file.split('.')[0]}_misc_emb_dict.pt"
     torch.save(minor_features_emb_dict, save_path)
     print(f"Generated minor feature embeddings for {len(minor_features_emb_dict)} trials.")
-    return minor_features_emb_dict
 
 
 
+
+
+def generate_criteria_embeddings(target_file): # Paragraph-level embeddings. Looking for sentence-level embeddings, see criteria2embedding in protocol_encode.py
+    """
+    Generate criteria embeddings for a list of clinical trial data.
+    """
+    
+    df = pd.read_csv(f"{OUTPUT_FOLDER}/{target_file}", sep="|")
+    criteria_dict = pkl.load(open(f"{OUTPUT_FOLDER}/{target_file.split('.')[0]}_criteria.pkl", "rb"))
+    
+    #df = df.head(30)  # !!! For testing purposes
+    
+    valid_embs = 0
+    
+    criteria_emb_dict = {}
+    for i, row in tqdm(df.iterrows(), total=len(df), desc="Generating Criteria embeddings"):
+    
+        nctid = row["nctid"]
+        criteria = criteria_dict.get(nctid, "")
+        
+        if criteria:
+            emb = biobert_encoder(768, criteria)
+            valid_embs += 1
+        else:
+            emb = torch.full((768,), 0.5, dtype=torch.float32)
+            
+        criteria_emb_dict[nctid] = emb
+    
+    save_path = f"{OUTPUT_FOLDER}/embs/{target_file.split('.')[0]}_criteria_emb_dict.pt"
+    torch.save(criteria_emb_dict, save_path)
+    
+    print(f"Valid Criteria embeddings: {valid_embs} out of {len(df)}, else returned 0.5s tensors.")

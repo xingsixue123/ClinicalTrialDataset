@@ -366,15 +366,17 @@ def pad_sentences(criteria_embs, padding_size):
 	return padded_emb, mask
 
 
-def criteria2embedding(padding_size, target_file="output.csv"):
+def criteria2embedding(padding_size, target_file="output.csv"): #sentence-level embeddings. Paragraph-level embeddings see generate_criteria_embeddings in util.py
+	"""
+	Generate criteria embeddings for a list of clinical trial data.
+	"""
 
-	df = pd.read_csv(f"{OUTPUT_FOLDER}/{target_file}", sep="|")
+	#df = pd.read_csv(f"{OUTPUT_FOLDER}/{target_file}", sep="|")
 	trial_sentence_ids_dict = torch.load(f"{ENCODE_FOLDER}/{target_file.split('.')[0]}_trial_sentence_ids_dict.pt")
 	sentence_emb = torch.load(f"{ENCODE_FOLDER}/{target_file.split('.')[0]}_sentence_emb_dict.pt")
- 
-	# # first 50 for testing
+
 	# trial_sentence_ids_dict = {k: trial_sentence_ids_dict[k] for k in list(trial_sentence_ids_dict.keys())[:50]}  ### !!! for testing, remove this line for full data
- 
+
 	# check num of trials exceed padding size
 	num_exceeding_inclusions = sum(
 		len(trial_sentence_ids_dict[nctid]['inclusion']) > padding_size
@@ -384,6 +386,8 @@ def criteria2embedding(padding_size, target_file="output.csv"):
 		len(trial_sentence_ids_dict[nctid]['exclusion']) > padding_size
 		for nctid in trial_sentence_ids_dict
 	)
+
+	# Print warnings if any trial exceeds the padding size
 	if num_exceeding_inclusions > 0 or num_exceeding_exclusions > 0:
 		
 		print(f"Warning: {num_exceeding_inclusions} trials out of {len(trial_sentence_ids_dict)} have inclusion sentences exceeding padding size {padding_size}.")
@@ -393,30 +397,35 @@ def criteria2embedding(padding_size, target_file="output.csv"):
 	trial_sentence_embs_dict = {}
 	#for nctid in trial_sentence_ids_dict:
 	for nctid in tqdm(trial_sentence_ids_dict.keys(), total=len(trial_sentence_ids_dict), desc="Processing trial sentences id to embeddings"):
-     
+	
 		
 		
 		incl_ids = trial_sentence_ids_dict[nctid]['inclusion']
 		excl_ids = trial_sentence_ids_dict[nctid]['exclusion']
 
+		# ID list to emb list
 		incl_embs = [sentence_emb[idx] for idx in incl_ids if idx in sentence_emb]
 		excl_embs = [sentence_emb[idx] for idx in excl_ids if idx in sentence_emb]
-  
+
+		# Pad the embeddings to a fixed size
 		padded_incl_embs, incl_mask = pad_sentences(incl_embs, padding_size)
 		padded_excl_embs, excl_mask = pad_sentences(excl_embs, padding_size)
-  
+
 		trial_sentence_embs_dict[nctid] = {
 			'inclusion': padded_incl_embs,
 			'exclusion': padded_excl_embs,
 			'inclusion_mask': incl_mask,
 			'exclusion_mask': excl_mask
 		}
-  
+
 	torch.save(trial_sentence_embs_dict, f"{OUTPUT_FOLDER}/embs/{target_file.split('.')[0]}_criteria_embs_dict.pt")
 
 
     
 def get_trial_sentence_ids(target_file="output.csv"):
+    """
+    Extracts trial sentence IDs(sentence2id.json) from the criteria and saves them in a dictionary.
+    """
     
     df = pd.read_csv(f"{OUTPUT_FOLDER}/{target_file}", sep="|")
     sentence2id = load_json(f"{ENCODE_FOLDER}/{target_file.split('.')[0]}_sentence2id.json")
@@ -424,7 +433,7 @@ def get_trial_sentence_ids(target_file="output.csv"):
     
     trial_sentence_ids_dict = {}
    
-    print(f"Processing trial_sentence_ids_dict ...")  # Print the first 50 characters of the criteria for debugging
+    print(f"Processing trial_sentence_ids_dict ...")  
     
     for i, row in df.iterrows():
         

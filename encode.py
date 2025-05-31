@@ -15,6 +15,7 @@ from encode.util import (
     generate_disease_embeddings,
     generate_location_embeddings,
     generate_misc_feature_embeddings,
+    generate_criteria_embeddings,
 )
 
 
@@ -28,6 +29,9 @@ def main():
     parser.add_argument("--disease", action="store_true", help="Generate disease name embeddings.")
     parser.add_argument("--location", action="store_true", help="Generate location embeddings.")
     parser.add_argument("--misc", action="store_true", help="Generate miscellaneous feature embeddings.")
+    parser.add_argument("--icd-emb-size", type=int, default=50, help="Embedding size for ICD-10 codes. Default is 50.")
+    parser.add_argument("--use-pubchem", action="store_true", help="Use online PubChem search for SMILES embeddings.")
+    parser.add_argument("--criteria-type", choices=["sentence", "paragraph"], default="sentence", help="Type of criteria embeddings: 'sentence' (default) or 'paragraph'.")
 
     args = parser.parse_args()
 
@@ -40,19 +44,22 @@ def main():
     os.makedirs(emb_dir, exist_ok=True)
 
     if args.criteria:
-        print("[INFO] Generating criteria embeddings...")
-        get_criteria(target_file=args.targetfile)
-        criteria_emb(target_file=args.targetfile)
-        get_trial_sentence_ids(target_file=args.targetfile)
-        criteria2embedding(padding_size=CRITERIA_EMB_PADDING_SIZE, target_file=args.targetfile)
+        print(f"[INFO] Generating criteria embeddings (type: {args.criteria_type})...")
+        if args.criteria_type == "sentence":
+            get_criteria(target_file=args.targetfile)
+            criteria_emb(target_file=args.targetfile)
+            get_trial_sentence_ids(target_file=args.targetfile)
+            criteria2embedding(padding_size=CRITERIA_EMB_PADDING_SIZE, target_file=args.targetfile)
+        elif args.criteria_type == "paragraph":
+            generate_criteria_embeddings(target_file=args.targetfile)
 
     if args.icd10:
-        print("[INFO] Generating ICD-10 embeddings...")
-        generate_icd10_embeddings(target_file=args.targetfile)
+        print(f"[INFO] Generating ICD-10 embeddings with size {args.icd_emb_size}...")
+        generate_icd10_embeddings(target_file=args.targetfile, emb_size=args.icd_emb_size)
 
     if args.smiles:
-        print("[INFO] Generating SMILES embeddings...")
-        generate_smiles_embeddings(target_file=args.targetfile)
+        print(f"[INFO] Generating SMILES embeddings (use_pubchem={args.use_pubchem})...")
+        generate_smiles_embeddings(target_file=args.targetfile, use_pubchem=args.use_pubchem)
 
     if args.drug:
         print("[INFO] Generating drug embeddings...")

@@ -38,13 +38,19 @@ if [ $? -eq 0 ]; then
 
 
 
-    # ICD-10-CM embedding download
-    ICD10_URL="https://github.com/kaneplusplus/icd-10-cm-embedding/blob/main/embedding-data/icd-10-cm-2022-0050.csv.gz?raw=true"
-    OUTPUT="$CSV_FOLDER/icd-10-cm-2022-0050.csv.gz"
-    wget -O "$OUTPUT" "$URL"
-    # unzip the file
-    gunzip "$OUTPUT"
-    echo "ICD-10-CM embedding downloaded and extracted to $CSV_FOLDER/icd-10-cm-2022-0050.csv"
+    for DIM in 0050 0100 1000; do
+        URL="https://github.com/kaneplusplus/icd-10-cm-embedding/blob/main/embedding-data/icd-10-cm-2022-${DIM}.csv.gz?raw=true"
+        OUTPUT="$CSV_FOLDER/icd-10-cm-2022-${DIM}.csv.gz"
+
+        echo "Downloading ICD-10-CM embedding (${DIM})..."
+        wget -O "$OUTPUT" "$URL"
+
+        echo "Extracting..."
+        gunzip -f "$OUTPUT"
+
+        echo "ICD-10-CM embedding (${DIM}) downloaded and extracted to $CSV_FOLDER/icd-10-cm-2022-${DIM}.csv"
+    done
+
 
 
 else
