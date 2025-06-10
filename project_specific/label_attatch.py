@@ -9,7 +9,7 @@ from preprocess.file_manage import load_csv, save_csv
 
 def label_and_drop(file_name = "output.csv", label_file = "label_default.txt"):
 
-    label_dir = f"{LABEL_FOLDER}/{label_file}.txt"
+    label_dir = f"{LABEL_FOLDER}/{label_file}"
     df = load_csv(f"{CSV_FOLDER}/full_features.csv")
 
     label_dict = {}
