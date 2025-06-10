@@ -281,6 +281,7 @@ def generate_drug_embeddings(target_file): # default: "output.csv"
     valid_embs = 0
     
     drug_emb_dict = {}
+    
     for i, row in tqdm(df.iterrows(), total=len(df), desc="Generating Drug embeddings"):
 
         drug_emb_list = []
@@ -517,7 +518,7 @@ def generate_criteria_embeddings(target_file): # Paragraph-level embeddings. Loo
             
         criteria_emb_dict[nctid] = emb
     
-    save_path = f"{OUTPUT_FOLDER}/embs/{target_file.split('.')[0]}_criteria_emb_dict.pt"
+    save_path = f"{OUTPUT_FOLDER}/embs/{target_file.split('.')[0]}_criteria_emb_paragraph_level_dict.pt"
     torch.save(criteria_emb_dict, save_path)
     
     print(f"Valid Criteria embeddings: {valid_embs} out of {len(df)}, else returned 0.5s tensors.")

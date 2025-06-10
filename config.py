@@ -35,17 +35,17 @@ OUTPUT_FOLDER = config.get("OUTPUT_FOLDER")
 LABEL_FILE = config.get("LABEL")
 
 columns = ['nctid', 'age', 'date', 'drug', 'intervention', 'countries', 'states',
-           'cities', 'reason', 'gender', 'phase', 'locations', 'condition']  # manually set
+           'cities', 'reason', 'gender', 'phase', 'locations', 'condition']  
 
 CRITERIA_EMB_SIZE = 768
-DRUG_NAME_EMB_SIZE = 786
+DRUG_NAME_EMB_SIZE = 768
 DRUG_SMILES_EMB_SIZE = 768
 DISEASE_EMB_SIZE = 768
 COUNTRY_EMB_SIZE = 64
 STATE_EMB_SIZE = 128
 CITY_EMB_SIZE = 128
+MISC_EMB_SIZE = 34
 
 DISEASE_ICD_EMB_SIZE = [50, 100, 1000]
-
 
 CRITERIA_EMB_PADDING_SIZE = 32

@@ -418,7 +418,7 @@ def criteria2embedding(padding_size, target_file="output.csv"): #sentence-level 
 			'exclusion_mask': excl_mask
 		}
 
-	torch.save(trial_sentence_embs_dict, f"{OUTPUT_FOLDER}/embs/{target_file.split('.')[0]}_criteria_embs_dict.pt")
+	torch.save(trial_sentence_embs_dict, f"{OUTPUT_FOLDER}/embs/{target_file.split('.')[0]}_criteria_emb_sentence_level_dict.pt")
 
 
     
