@@ -37,15 +37,22 @@ if __name__ == "__main__":
                 semb(output_path)
             exit()
         elif sys.argv[1] in ["-l", "-label"]:
-            if len(sys.argv) < 3:
+            output_path = sys.argv[2] if len(sys.argv) >= 3 else None
+            label_file = sys.argv[3] if len(sys.argv) >= 4 else None
+            if output_path is None:
                 err = fr_label()
-                error_call(err)
+            elif label_file is None:
+                err = fr_label(output_path)
+            else:
+                err = fr_label(output_path, label_file)
+
+            error_call(err)
+
+            if output_path is None:
                 ex_crit()
             else:
-                output_path = f"{sys.argv[2]}"
-                err = fr_label(output_path)
-                error_call(err)
                 ex_crit(output_path)
+
             exit()
         elif sys.argv[1] in ["-f", "-full"]:
             execute(features=True)

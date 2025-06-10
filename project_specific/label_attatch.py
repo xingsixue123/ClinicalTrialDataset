@@ -3,21 +3,21 @@ import os
 import pandas as pd
 from tqdm import tqdm
 
-from config import LABEL_FILE, CSV_FOLDER, OUTPUT_FOLDER
+from config import LABEL_FOLDER, CSV_FOLDER, OUTPUT_FOLDER
 from preprocess.file_manage import load_csv, save_csv
 
 
-def label_and_drop(file_name = "output.csv"):
+def label_and_drop(file_name = "output.csv", label_file = "label_default.txt"):
 
+    label_dir = f"{LABEL_FOLDER}/{label_file}.txt"
     df = load_csv(f"{CSV_FOLDER}/full_features.csv")
 
     label_dict = {}
-
     outcome2label = {}
 
     # errors = []
 
-    with open(LABEL_FILE, 'r') as fin:
+    with open(label_dir, 'r') as fin:
         lines = fin.readlines()
 
         for line in lines:

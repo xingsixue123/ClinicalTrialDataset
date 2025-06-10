@@ -37,4 +37,4 @@ export L2_URL="https://raw.githubusercontent.com/futianfan/clinical-trial-outcom
 
 ################ User Config Variables ################
 
-export LABEL="$BASE_DIR/labels/label_default.txt"
+export LABEL="$BASE_DIR/labels"

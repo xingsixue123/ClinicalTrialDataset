@@ -32,7 +32,7 @@ JSON_FOLDER = config.get("JSON_FOLDER")
 CSV_FOLDER = config.get("CSV_FOLDER")
 OUTPUT_FOLDER = config.get("OUTPUT_FOLDER")
 
-LABEL_FILE = config.get("LABEL")
+LABEL_FOLDER = config.get("LABEL")
 
 columns = ['nctid', 'age', 'date', 'drug', 'intervention', 'countries', 'states',
            'cities', 'reason', 'gender', 'phase', 'locations', 'condition']  
