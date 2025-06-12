@@ -31,7 +31,12 @@ def main():
     parser.add_argument("--misc", action="store_true", help="Generate miscellaneous feature embeddings.")
     parser.add_argument("--icd-emb-size", type=int, default=50, help="Embedding size for ICD-10 codes. Default is 50.")
     parser.add_argument("--use-pubchem", action="store_true", help="Use online PubChem search for SMILES embeddings.")
-    parser.add_argument("--criteria-type", choices=["sentence", "paragraph"], default="sentence", help="Type of criteria embeddings: 'sentence' (default) or 'paragraph'.")
+    parser.add_argument(
+        "--criteria-type",
+        choices=["sentence", "paragraph", "both"],
+        default="both",
+        help="Type of criteria embeddings: 'sentence', 'paragraph', or 'both' (default)."
+    )
 
     args = parser.parse_args()
 
@@ -45,13 +50,16 @@ def main():
 
     if args.criteria:
         print(f"[INFO] Generating criteria embeddings (type: {args.criteria_type})...")
-        if args.criteria_type == "sentence":
+        if args.criteria_type in ["sentence", "both"]:
+            print("[INFO] -> Generating sentence-level embeddings...")
             get_criteria(target_file=args.targetfile)
             criteria_emb(target_file=args.targetfile)
             get_trial_sentence_ids(target_file=args.targetfile)
             criteria2embedding(padding_size=CRITERIA_EMB_PADDING_SIZE, target_file=args.targetfile)
-        elif args.criteria_type == "paragraph":
+        if args.criteria_type in ["paragraph", "both"]:
+            print("[INFO] -> Generating paragraph-level embeddings...")
             generate_criteria_embeddings(target_file=args.targetfile)
+
 
     if args.icd10:
         print(f"[INFO] Generating ICD-10 embeddings with size {args.icd_emb_size}...")
