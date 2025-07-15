@@ -67,3 +67,11 @@
 
 ```python encode.py.py --targetfile output.csv --criteria```
 ```python encode.py.py --targetfile output.csv --criteria --criteria-type paragraph```
+
+clinicaldataset defalut df with label
+python -m process -l default.csv label_default.txt
+
+
+if label_default df constructed and emb generated, no need to reconstruct before emb stack
+python prepare_train_ready.py --target_file inefficacy.csv --default_file failure_reason.csv
+python prepare_train_ready.py --target_file inefficacy.csv 

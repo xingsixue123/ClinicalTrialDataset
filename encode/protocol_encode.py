@@ -345,7 +345,7 @@ def pad_sentences(criteria_embs, padding_size):
  
 	if criteria_embs == []: # size = 0
     		
-		padded_emb = torch.zeros(padding_size, len(criteria_embs))
+		padded_emb = torch.zeros(padding_size, 768)
 		mask = torch.zeros(padding_size)
   
 	elif len(criteria_embs) >= padding_size: # size >= padding_size
