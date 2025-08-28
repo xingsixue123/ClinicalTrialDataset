@@ -2,76 +2,113 @@
 
 ## Setup
 
-- Run the setup file
-  - ```./env_setup.sh```
-  - If permission denined, do:
-    - ```chmod +x env_setup.sh```
-    - ```chmod +x config.sh```
+1. **Run the setup file:**
+   ```bash
+   ./env_setup.sh
+   ```
+   - If permission denied, run:
+     ```bash
+     chmod +x env_setup.sh
+     chmod +x config.sh
+     ```
 
-<!-- to be solved: some extra env dependencies -->
-- Activate conda
+2. **Activate conda.**
 
-### Download the data
+## Download the Data
 
-- Run the downlad file
-  - ```./download_data.sh```
-  - 'y' if message appears.
+- Run the download file:
+  ```bash
+  ./download_data.sh
+  ```
+  - Press 'y' if a confirmation message appears.
 
-### Processing the data (example task: failure reason prediction)
+## Processing the Data (Example Task: Default Multilabel Classification)
 
-- ```python -m process```
-  - Creates feature df under /data/csv/full_features.csv.
+1. To create a feature DataFrame:
+   ```bash
+   python -m process
+   ```
+   - This creates a feature DataFrame under `/data/csv/default.csv`.
 
-- ```python -m process -l failure_reason.csv```
-  - Creates failure_reason.csv, with Labels assigned
+2. To create `failure_reason.csv` with labels assigned:
+   ```bash
+   python -m process -l default.csv
+   ```
 
-- ```python encode.py --targetfile failure_reason.csv```
-  - failure_reason.csv, the Target Dataframe to encode
-  - Creates feature embeddings under /output/embs
+3. To encode the target DataFrame:
+   ```bash
+   python encode.py --targetfile default.csv
+   ```
+   - This generates feature embeddings under `/output/embs`.
 
+4. To prepare train-ready tensors:
+   ```bash
+   python prepare_train_ready.py --target_file default.csv --default_file default.csv
+   ```
 
+## Other Instructions
 
-### Other Instructions
+- To view available options:
+  ```bash
+  python -m process -h
+  ```
 
-#### Running the full code
+- To produce a feature extraction file:
+  ```bash
+  python -m process
+  ```
+  - This will create the file under `data/csv/full_features.csv`.
 
-- For run all the code below at once:
-  - ```python -m process -f <output_name.csv>```
+- To produce a CSV file with a defined name:
+  ```bash
+  python -m process -l <output_name.csv>
+  ```
+  - The label is saved under `label_default.txt`.
+    - You can change this directly or use another file by modifying `config.sh`.
+  - If no name is provided, it will create "output.csv" by default.
 
-#### Running only the specific case
+- To create one-hot encoded files:
+  ```bash
+  python -m process -e <output_name.csv>
+  ```
+  - This generates one-hot encoded files under the `output/bin` folder.
+  - It will also create sentence embedding files based on the criteria.
+  - Note: This process may take some time.
 
-- ```python -m process -h```
-  - It will show what available options are present.
+## Ways to Encode ICD Embeddings
 
-- ```python -m process```
-  - It will produce feature extraction file under data/csv/full_features.csv.
+```bash
+python encode.py --targetfile output.csv --icd10 --icd-emb-size 50
+python encode.py --targetfile output.csv --icd10 --icd-emb-size 100
+python encode.py --targetfile output.csv --icd10 --icd-emb-size 1000
+```
 
-- ```python -m process -l <output_name.csv>```
-  - It will produce csv file named as defined.
-  - Label is saved under label_defualt.txt
-    - You can change this directly, or to other file using config.sh
-  - If no name is input, then it will create "output.csv" by default.
+## SMILES Embeddings
 
-- ```python -m process -e <output_name.csv>```
-  - It will create one-hot encoded files under output/bin folder.
-  - Then it creates sentence embedding files from the criteria.
-  - Takes time to produce.
+Get SMILES embeddings from local or enable online search:
+```bash
+python encode.py --targetfile output.csv --smiles
+python encode.py --targetfile output.csv --smiles --use-pubchem
+```
 
+## Criteria Embedding
 
-```python encode.py --targetfile output.csv --icd10 --icd-emb-size 50```
-```python encode.py --targetfile output.csv --icd10 --icd-emb-size 100```
-```python encode.py --targetfile output.csv --icd10 --icd-emb-size 1000```
+For embedding criteria (sentence-wise, paragraph-wise, or both by default):
+```bash
+python encode.py --targetfile output.csv --criteria
+python encode.py --targetfile output.csv --criteria --criteria-type paragraph
+```
 
-```python encode.py.py --targetfile output.csv --smiles```
-```python encode.py.py --targetfile output.csv --smiles --use-pubchem```
+## Clinical Dataset Default DataFrame with Label
 
-```python encode.py.py --targetfile output.csv --criteria```
-```python encode.py.py --targetfile output.csv --criteria --criteria-type paragraph```
-
-clinicaldataset defalut df with label
+To generate a DataFrame with labels:
+```bash
 python -m process -l default.csv label_default.txt
+```
 
-
-if label_default df constructed and emb generated, no need to reconstruct before emb stack
+If the `label_default` DataFrame is constructed and embeddings are generated, there is no need to reconstruct before stacking the embeddings:
+```bash
 python prepare_train_ready.py --target_file inefficacy.csv --default_file failure_reason.csv
-python prepare_train_ready.py --target_file inefficacy.csv 
+python prepare_train_ready.py --target_file inefficacy.csv
+```
+
